@@ -1,5 +1,5 @@
 <?php
-include 'db.php';
+require __DIR__ . '/../db.php';
 
 // Fetch top-level boards (those with no parent)
 $boards_stmt = $conn->prepare("SELECT id, name FROM boards WHERE parent_id IS NULL ORDER BY name");
