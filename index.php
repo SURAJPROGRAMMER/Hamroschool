@@ -1,4 +1,13 @@
-<?php include 'db.php'; ?>
+<?php
+include 'db.php';
+
+// Boards for the Service menus; same source as the cards further down.
+$navBoards = [];
+$navResult = $conn->query("SELECT id, name FROM boards WHERE level = 'faculty' ORDER BY id");
+if ($navResult) {
+    $navBoards = $navResult->fetch_all(MYSQLI_ASSOC);
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,10 +57,9 @@
         </button>
         <ul class="sub-menu">
           <div>
-            <li><a href="#">SECONDARY LEVEL</a></li>
-            <li><a href="#">NEB</a></li>
-            <li><a href="#">CTEVT</a></li>
-            <li><a href="#">UNIVERSITY</a></li>
+            <?php foreach ($navBoards as $navBoard): ?>
+            <li><a href="browse.php?board=<?= (int) $navBoard['id'] ?>"><?= htmlspecialchars($navBoard['name']) ?></a></li>
+            <?php endforeach; ?>
           </div>
         </ul>
       </li>
@@ -127,10 +135,9 @@
                 <li class="dropdown">
                     <a href="#" class="dropbtn">Service</a>
                     <div class="dropdown-content">
-                        <a href="#">SEE</a>
-                        <a href="#">NEB</a>
-                        <a href="#">CTEVT</a>
-                        <a href="#">University</a>
+                        <?php foreach ($navBoards as $navBoard): ?>
+                        <a href="browse.php?board=<?= (int) $navBoard['id'] ?>"><?= htmlspecialchars($navBoard['name']) ?></a>
+                        <?php endforeach; ?>
                     </div>
                 </li>
                 <li class="dropdown">
@@ -192,7 +199,7 @@
 $positions = ['card-top-left', 'card-top-right', 'card-bottom-left', 'card-bottom-right'];
 $i = 0;
 
-$sql = "SELECT name, description, image, link, background_color FROM boards WHERE level = 'faculty'";
+$sql = "SELECT id, name, description, image, link, background_color FROM boards WHERE level = 'faculty'";
 $result = $conn->query($sql);
 
 if ($result && $result->num_rows > 0) {
@@ -200,7 +207,8 @@ if ($result && $result->num_rows > 0) {
         $name = htmlspecialchars($row['name']);
         $desc = htmlspecialchars($row['description']);
         $img = htmlspecialchars($row['image']);
-        $link = htmlspecialchars($row['link']);
+        // Each board opens the dynamic browse page; no per-board page is needed.
+        $link = 'browse.php?board=' . (int) $row['id'];
         $bg = htmlspecialchars($row['background_color']);
 
         $posClass = $positions[$i % count($positions)];
