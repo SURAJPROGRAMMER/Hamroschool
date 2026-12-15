@@ -1,5 +1,6 @@
 <?php
 require_once 'db_connection.php';
+require_once __DIR__ . '/../../includes/uploads.php';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $fullname = $_POST['fullname'];
@@ -10,21 +11,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $address = $_POST['address'];
     $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
 
-    // Handle file upload
+    // Handle file upload: random name, real image types only
     $profile_pic = "";
-    if (!empty($_FILES["profile_pic"]["name"])) {
-        $target_dir = "uploads/";
-        if (!file_exists($target_dir)) {
-            mkdir($target_dir, 0755, true);
+    if (upload_chosen($_FILES["profile_pic"] ?? null)) {
+        [$stored, $uploadError] = save_upload($_FILES["profile_pic"], __DIR__ . '/uploads', IMAGE_EXTENSIONS);
+        if ($stored === null) {
+            die(htmlspecialchars($uploadError));
         }
-        $file_name = basename($_FILES["profile_pic"]["name"]);
-        $target_file = $target_dir . time() . "_" . $file_name;
-
-        if (move_uploaded_file($_FILES["profile_pic"]["tmp_name"], $target_file)) {
-            $profile_pic = $target_file;
-        } else {
-            die("Error uploading file.");
-        }
+        $profile_pic = "uploads/" . $stored;
     }
 
     // Insert into database

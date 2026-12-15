@@ -1,5 +1,5 @@
 <?php
-include 'db.php';
+require __DIR__ . '/../db.php';
 
 function get_name($conn, $table, $id) {
     if (!$id) return '';

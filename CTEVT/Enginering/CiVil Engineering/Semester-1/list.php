@@ -1,7 +1,9 @@
-<?php 
+<?php
 include 'db.php';
 
 $result = $conn->query("SELECT * FROM files ORDER BY uploaded_at DESC");
+
+function h($value) { return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
 echo "<h2>Uploaded Files</h2>";
 echo "<table border='1' cellpadding='5'>";
@@ -17,20 +19,20 @@ echo "<tr>
       </tr>";
 
 while ($row = $result->fetch_assoc()) {
-    $filePath = $row['file_path'];
+    $id = (int) $row['id'];
     echo "<tr>
-            <td>{$row['id']}</td>
-            <td>{$row['category']}</td>
-            <td>{$row['grade']}</td>
-            <td>{$row['faculty_name']}</td>
-            <td>{$row['year_sem']}</td>
-            <td>{$row['content_type']}</td>
-            <td>{$row['subject_name']}</td>
+            <td>{$id}</td>
+            <td>" . h($row['category']) . "</td>
+            <td>" . h($row['grade']) . "</td>
+            <td>" . h($row['faculty_name']) . "</td>
+            <td>" . h($row['year_sem']) . "</td>
+            <td>" . h($row['content_type']) . "</td>
+            <td>" . h($row['subject_name']) . "</td>
             <td>
-                <a href='view_file.php?file={$filePath}' target='_blank'>
+                <a href='view_file.php?file_id={$id}' target='_blank'>
                     <button>View</button>
                 </a>
-                <a href='{$filePath}' download>
+                <a href='view_file.php?file_id={$id}&download=1'>
                     <button>Download</button>
                 </a>
             </td>

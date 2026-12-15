@@ -1,34 +1,45 @@
 <?php
 
 include 'config.php';
+require_once __DIR__ . '/../includes/uploads.php';
 
 if(isset($_POST['submit'])){
 
-   $name = mysqli_real_escape_string($conn, $_POST['name']);
-   $email = mysqli_real_escape_string($conn, $_POST['email']);
-   $pass = mysqli_real_escape_string($conn, md5($_POST['password']));
-   $cpass = mysqli_real_escape_string($conn, md5($_POST['cpassword']));
-   $image = $_FILES['image']['name'];
-   $image_size = $_FILES['image']['size'];
-   $image_tmp_name = $_FILES['image']['tmp_name'];
-   $image_folder = 'uploaded_img/'.$image;
+   $name = trim((string) ($_POST['name'] ?? ''));
+   $email = trim((string) ($_POST['email'] ?? ''));
+   $pass = (string) ($_POST['password'] ?? '');
+   $cpass = (string) ($_POST['cpassword'] ?? '');
 
-   $select = mysqli_query($conn, "SELECT * FROM `user_form` WHERE email = '$email' AND password = '$pass'") or die('query failed');
+   $stmt = mysqli_prepare($conn, 'SELECT id FROM `user_form` WHERE email = ?');
+   mysqli_stmt_bind_param($stmt, 's', $email);
+   mysqli_stmt_execute($stmt);
+   $exists = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-   if(mysqli_num_rows($select) > 0){
-      $message[] = 'user already exist'; 
+   $image = '';
+   if($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)){
+      $message[] = 'please enter a name and a valid email!';
+   }elseif($exists){
+      $message[] = 'user already exist';
+   }elseif(strlen($pass) < 8){
+      $message[] = 'password must be at least 8 characters!';
+   }elseif($pass !== $cpass){
+      $message[] = 'confirm password not matched!';
    }else{
-      if($pass != $cpass){
-         $message[] = 'confirm password not matched!';
-      }elseif($image_size > 2000000){
-         $message[] = 'image size is too large!';
-      }else{
-         $insert = mysqli_query($conn, "INSERT INTO `user_form`(name, email, password, image) VALUES('$name', '$email', '$pass', '$image')") or die('query failed');
+      if(upload_chosen($_FILES['image'] ?? null)){
+         [$image, $uploadError] = save_upload($_FILES['image'], __DIR__ . '/uploaded_img', IMAGE_EXTENSIONS);
+         if($image === null){
+            $message[] = $uploadError;
+         }
+      }
 
-         if($insert){
-            move_uploaded_file($image_tmp_name, $image_folder);
-            $message[] = 'registered successfully!';
+      if(!isset($message)){
+         $hash = password_hash($pass, PASSWORD_DEFAULT);
+         $insert = mysqli_prepare($conn, 'INSERT INTO `user_form`(name, email, password, image) VALUES(?, ?, ?, ?)');
+         mysqli_stmt_bind_param($insert, 'ssss', $name, $email, $hash, $image);
+
+         if(mysqli_stmt_execute($insert)){
             header('location:login.php');
+            exit;
          }else{
             $message[] = 'registeration failed!';
          }
@@ -38,7 +49,6 @@ if(isset($_POST['submit'])){
 }
 
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -59,8 +69,8 @@ if(isset($_POST['submit'])){
       <h3>register now</h3>
       <?php
       if(isset($message)){
-         foreach($message as $message){
-            echo '<div class="message">'.$message.'</div>';
+         foreach($message as $msg){
+            echo '<div class="message">'.htmlspecialchars($msg).'</div>';
          }
       }
       ?>

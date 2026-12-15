@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-include 'db.php';
+require __DIR__ . '/../db.php';
 
 $parent_id = intval($_GET['parent_id'] ?? 0);
 $out = [];

@@ -1,19 +1,33 @@
 <?php
 
 include 'config.php';
+require_once __DIR__ . '/../includes/uploads.php';
 session_start();
 
 if(isset($_POST['submit'])){
 
-   $email = mysqli_real_escape_string($conn, $_POST['email']);
-   $pass = mysqli_real_escape_string($conn, md5($_POST['password']));
+   $email = trim((string) ($_POST['email'] ?? ''));
+   $pass = (string) ($_POST['password'] ?? '');
 
-   $select = mysqli_query($conn, "SELECT * FROM `user_form` WHERE email = '$email' AND password = '$pass'") or die('query failed');
+   $stmt = mysqli_prepare($conn, 'SELECT id, password FROM `user_form` WHERE email = ?');
+   mysqli_stmt_bind_param($stmt, 's', $email);
+   mysqli_stmt_execute($stmt);
+   $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-   if(mysqli_num_rows($select) > 0){
-      $row = mysqli_fetch_assoc($select);
-      $_SESSION['user_id'] = $row['id'];
+   [$matches, $upgrade] = $row ? check_password($pass, $row['password']) : [false, false];
+
+   if($matches){
+      if($upgrade){
+         // Replace an old md5 hash with a modern one the first time the user logs in.
+         $newHash = password_hash($pass, PASSWORD_DEFAULT);
+         $up = mysqli_prepare($conn, 'UPDATE `user_form` SET password = ? WHERE id = ?');
+         mysqli_stmt_bind_param($up, 'si', $newHash, $row['id']);
+         mysqli_stmt_execute($up);
+      }
+      session_regenerate_id(true);
+      $_SESSION['user_id'] = (int) $row['id'];
       header('location:home.php');
+      exit;
    }else{
       $message[] = 'incorrect email or password!';
    }
@@ -21,7 +35,6 @@ if(isset($_POST['submit'])){
 }
 
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,8 +55,8 @@ if(isset($_POST['submit'])){
       <h3>login now</h3>
       <?php
       if(isset($message)){
-         foreach($message as $message){
-            echo '<div class="message">'.$message.'</div>';
+         foreach($message as $msg){
+            echo '<div class="message">'.htmlspecialchars($msg).'</div>';
          }
       }
       ?>
